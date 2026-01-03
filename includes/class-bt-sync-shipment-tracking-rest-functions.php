@@ -12,8 +12,9 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
     private $manual;
     private $ship24;
     private $ekart;
+    private $courierkaro;
 
-    public function __construct($shiprocket,$shyplite, $nimbuspost, $manual, $xpressbees, $shipmozo, $nimbuspost_new, $ship24,$ekart ) {
+    public function __construct($shiprocket,$shyplite, $nimbuspost, $manual, $xpressbees, $shipmozo, $nimbuspost_new, $ship24,$ekart, $courierkaro ) {
 
         $this->shiprocket = $shiprocket;
         $this->shipmozo = $shipmozo;
@@ -24,6 +25,7 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
         $this->manual = $manual;
         $this->ship24 = $ship24;
         $this->ekart = $ekart;
+        $this->courierkaro = $courierkaro;
     }
 
     public function shiprocket_webhook_receiver($request){
@@ -92,6 +94,10 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
 
     public function manual_webhook_receiver($request){
         return $this->manual->manual_webhook_receiver($request);
+    }
+
+    public function courierkaro_webhook_receiver($request){
+        return $this->courierkaro->courierkaro_webhook_receiver($request);
     }
 
 
