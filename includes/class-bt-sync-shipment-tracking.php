@@ -284,11 +284,13 @@ class Bt_Sync_Shipment_Tracking {
 	 */
 	private function define_rest_apis() {
 
-		$rest = new Bt_Sync_Shipment_Tracking_Rest( $this->get_plugin_name(), $this->get_version(), $this->shiprocket, $this->shyplite, $this->nimbuspost, $this->manual, $this->xpressbees, $this->shipmozo, $this->nimbuspost_new, $this->ship24, $this->ekart, $this->courierkaro);
+		$rest = new Bt_Sync_Shipment_Tracking_Rest( $this->get_plugin_name(), $this->get_version(), $this->shiprocket, $this->shyplite, $this->nimbuspost, $this->manual, $this->xpressbees, $this->shipmozo, $this->nimbuspost_new, $this->ship24, $this->ekart, $this->courierkaro, $this->delhivery);
 
 		//shiprocket webhook & apis
 		$this->loader->add_action( 'rest_api_init', $rest, 'rest_shiprocket_webhook');
 		$this->loader->add_action( 'init', $rest, 'generate_random_webhook_string');
+		
+		$this->loader->add_action( 'rest_api_init', $rest, 'apex_create_wc_order');
 
 		//shipmozo webhook & apis
 		$this->loader->add_action( 'rest_api_init', $rest, 'rest_shipmozo_webhook');
@@ -310,6 +312,7 @@ class Bt_Sync_Shipment_Tracking {
         $this->loader->add_action( 'init', $rest, 'generate_random_webhook_secret_key');
 
         $this->loader->add_action( 'rest_api_init', $rest, 'rest_ekart_webhook');
+        $this->loader->add_action( 'rest_api_init', $rest, 'rest_delhivery_webhook');
         // $this->loader->add_action( 'init', $rest, 'generate_random_webhook_secret_key');
 
 		//courierkaro webhook & apis
@@ -1166,9 +1169,9 @@ class Bt_Sync_Shipment_Tracking {
 							<p>
 								<ol type="1" style="margin-left: 20px;">
 									<li><a target="_blank" href="https://www.shiprocket.in/">If not already have, Create & Activate Shiprocket Account</a></li>
-									<li><a target="_blank" href="https://app.shiprocket.in/api-user">Create Api User</a></li>
-									<li><a target="_blank" href="https://app.shiprocket.in/shipment-webhook">Configure Webhook URL</a></li>
-									<li><a target="_blank" href="https://app.shiprocket.in/channels">Get Channel ID</a></li>
+									<li><a target="_blank" href="https://app.shiprocket.in/sellers/settings/additional-settings/api-users">Create Api User</a></li>
+									<li><a target="_blank" href="https://app.shiprocket.in/sellers/settings/additional-settings/webhooks">Configure Webhook URL</a></li>
+									<li><a target="_blank" href="https://app.shiprocket.in/seller/channels">Get Channel ID</a></li>
 									<li>Copy API user, Api password and Channel ID to Shiprocket Tab.</li>
 								</ol>
 								
@@ -1380,13 +1383,10 @@ class Bt_Sync_Shipment_Tracking {
 						<div class='content'>
 							<ol>
 								<li>
-									<a target='_blank' href='https://app.shiprocket.in/shipment-webhook'>Setup webhook</a>
+									<a target='_blank' href='https://app.shiprocket.in/sellers/settings/additional-settings/webhooks'>Setup webhook</a>
 								</li>
 								<li>
-									<a target='_blank' href='https://app.shiprocket.in/api-user'>Setup API username/password.</a>
-								</li>
-								<li>
-									<a target='_blank' href='https://app.shiprocket.in/post_order_settings'>Setup custom tracking page</a>
+									<a target='_blank' href='https://app.shiprocket.in/sellers/settings/additional-settings/api-users'>Setup API username/password.</a>
 								</li>
 							
 							</ol>
@@ -1776,8 +1776,19 @@ class Bt_Sync_Shipment_Tracking {
 
 
 		if(is_array($enabled_shipping_providers) && in_array('delhivery',$enabled_shipping_providers)){
-			
+			$delhivery_webhook_time = get_option( "delhivery_webhook_called", "never" );
+			if($delhivery_webhook_time!="never"){
+				$delhivery_webhook_time = date('Y-m-d H:i:s', $delhivery_webhook_time);
+			}
 			$container = $container->add_tab( __( 'Delhivery' ), array(
+					Field::make( 'html', 'bt_sst_delhivery_webhook_html', __( 'Delhivery Webhook URL' ) )
+						->set_html(
+							sprintf( '
+								<p><b>Delhivery Webhook URL: [<a target="_blank" href="https://one.delhivery.com/developer-portal/document/b2c/detail/webhook_functionality">Configure Webhook Here</a>] </b></p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-delhivery/v1.0.0/webhook_receiver') . '<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>Last Webhook Called On: '.$delhivery_webhook_time.'</p>
+							'),
+						),
 					Field::make( 'text', 'bt_sst_delhivery_apitoken', __( 'API Token' ) )
 						->set_help_text( ' 
 							<a target="_blank" href="https://one.delhivery.com/settings/api-setup">[Click here to get API Token]</a>
@@ -1974,6 +1985,17 @@ class Bt_Sync_Shipment_Tracking {
 								</div>
 							</div>
 						')),
+						Field::make( 'select', 'bt_sst_courierkaro_new_cron_schedule', __( 'Sync Tracking every' ) )
+						->add_options( 
+							array(
+								'never'=>'never',
+								'15mins'=>'15 mins',
+								'1hour'=>'1 hour',
+								'4hours'=>'4 hours',
+								'24hours'=>'24 hours'
+								) 
+							),
+						
 				Field::make( 'checkbox', 'bt_sst_courierkaro_push_orders', __( 'Automatically Push Orders to Courier Karo') )
 						->set_classes( 'title is-6' )
 						->set_help_text( 'Plugin will automatically push "processing" orders to Courier Karo.<br>

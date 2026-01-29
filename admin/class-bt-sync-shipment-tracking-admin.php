@@ -1031,7 +1031,7 @@ class Bt_Sync_Shipment_Tracking_Admin
 
 		if (!$bt_shipping_provider || ($bt_shipping_provider == 'manual' && $shipping_mode_is_manual_or_ship24 == "manual")) {
 			include plugin_dir_path(dirname(__FILE__)) . 'admin/partials/bt-shipment-tracking-manual-metabox.php';
-		} else if ($bt_shipping_provider == 'shiprocket' || $bt_shipping_provider == 'shyplite' || $bt_shipping_provider == 'nimbuspost' || $bt_shipping_provider == 'xpressbees' || $bt_shipping_provider == 'shipmozo' || $bt_shipping_provider == 'nimbuspost_new' || $bt_shipping_provider == 'delhivery' || $shipping_mode_is_manual_or_ship24 == "ship24" || $bt_shipping_provider == "fship" || $bt_shipping_provider == "ekart") {
+		} else if ($bt_shipping_provider == 'shiprocket' || $bt_shipping_provider == 'shyplite' || $bt_shipping_provider == 'nimbuspost' || $bt_shipping_provider == 'xpressbees' || $bt_shipping_provider == 'shipmozo' || $bt_shipping_provider == 'nimbuspost_new' || $bt_shipping_provider == 'delhivery' || $shipping_mode_is_manual_or_ship24 == "ship24" || $bt_shipping_provider == "fship" || $bt_shipping_provider == "ekart" || $bt_shipping_provider == "courierkaro") {
 			$order_id = isset($_GET['post']) ? $_GET['post'] : sanitize_text_field($_GET['id']);
 			include plugin_dir_path(dirname(__FILE__)) . 'admin/partials/bt-shipment-tracking-metabox.php';
 		}
@@ -3068,7 +3068,7 @@ class Bt_Sync_Shipment_Tracking_Admin
 	function save_variable_product_processing_time_shipping_field($variation_id, $i)
 	{
 		$bt_sst_product_days_field = isset($_POST['_bt_sst_product_days_field_' . $i]) ? sanitize_text_field($_POST['_bt_sst_product_processing_days_field_' . $i]) : '';
-		Bt_Sync_Shipment_Tracking::bt_sst_update_product_meta($variation_id, '_bt_sst_product_processing_days_field', $bt_sst_product_processing_days_field);
+		Bt_Sync_Shipment_Tracking::bt_sst_update_product_meta($variation_id, '_bt_sst_product_processing_days_field', $bt_sst_product_days_field);
 	}
 
 
