@@ -85,13 +85,16 @@ class Bt_Sync_Shipment_Tracking_Ekart
 
     public function push_order_to_ekart($order_id)
     {
+        $order = wc_get_order($order_id);
         $token = $this->get_access_token();
         if (! $token) {
+            $order->add_order_note('❌ Ekart: Failed to get access token.');
             return null;
         }
 
         $order_payload = $this->get_ekart_order_object($order_id);
         if (! $order_payload) {
+            $order->add_order_note('❌ Ekart: order payload error.');
             return null;
         }
 
@@ -111,13 +114,16 @@ class Bt_Sync_Shipment_Tracking_Ekart
 
         if (is_wp_error($response)) {
             error_log("Ekart push_order WP error: " . $response->get_error_message());
+            $order->add_order_note('❌ Ekart API request failed: ' . $error_msg);
             return null;
         }
 
         $body_raw = wp_remote_retrieve_body($response);
 
         $resp = json_decode($body_raw, true);
-        if (! is_array($resp)) {
+
+        if($resp['description']){
+            $order->add_order_note('❌ Ekart response JSON parse error.'. $resp['description']);
             error_log("Ekart push_order JSON parse error: " . json_last_error_msg());
             return null;
         }
@@ -210,25 +216,31 @@ class Bt_Sync_Shipment_Tracking_Ekart
             if (is_a($a, 'WC_Order_Item_Product')) {
                 $product = $a->get_product();
                
-                if(!empty($product->get_weight()) && $product->get_weight()>0){
-                    $total_weight = $total_weight + ($product->get_weight() * $a->get_quantity());
-                }
+                // if(!empty($product->get_weight()) && $product->get_weight()>0){
+                //     $total_weight = $total_weight + ($product->get_weight() * $a->get_quantity());
+                // }
 
-                if(!empty($product->get_width()) && $product->get_width()>0){
-                    $total_width = $total_width + ($product->get_width() * $a->get_quantity());
-                    if($product->get_height()>$total_height){
-                        $total_height =$product->get_height();
-                    }
-                    if($product->get_length()>$total_length){
-                        $total_length =$product->get_length();
-                    }
-                }
+                // if(!empty($product->get_width()) && $product->get_width()>0){
+                //     $total_width = $total_width + ($product->get_width() * $a->get_quantity());
+                //     if($product->get_height()>$total_height){
+                //         $total_height =$product->get_height();
+                //     }
+                //     if($product->get_length()>$total_length){
+                //         $total_length =$product->get_length();
+                //     }
+                // }
                 if(empty($product_description )){
                     $product_description = $product->get_name();
                 }
                 $total_products++;
             }
         }
+
+        $computed = Bt_Sync_Shipment_Tracking::bt_sst_get_package_dimensions($order_id);
+        $meta_length = $computed['length'];
+        $meta_width = $computed['width'];
+        $meta_height = $computed['height'];
+        $meta_weight = $computed['weight'];
 
         $weight_unit = get_option('woocommerce_weight_unit');
         $dimension_unit = get_option('woocommerce_dimension_unit');
@@ -268,7 +280,7 @@ class Bt_Sync_Shipment_Tracking_Ekart
             "invoice_date" => $invoice_date,
             "consignee_name" => $consignee_name,
             "products_desc" => implode(', ', $products_desc),
-            "payment_mode" => $order->get_payment_method()=="cod"?"COD":"PREPAID",
+            "payment_mode" => $order->get_payment_method()=="cod"?"COD":"Prepaid",
             "total_amount" => (int)$order->get_total(),
             "tax_value" => floatval($order->get_total_tax()),
             "taxable_amount" => floatval($order->get_subtotal()),
@@ -370,6 +382,10 @@ class Bt_Sync_Shipment_Tracking_Ekart
     public function update_order_shipment_status($order_id){
         $resp=null;
         if(!empty($tracking_id = Bt_Sync_Shipment_Tracking::bt_sst_get_order_meta($order_id, "_bt_ekart_tracking_id"))){
+            $resp= $this->get_order_tracking_by_tracking_id($tracking_id);
+        }
+        if($resp == null){
+            $tracking_id = Bt_Sync_Shipment_Tracking::bt_sst_get_order_meta($order_id, "_bt_shipping_awb");
             $resp= $this->get_order_tracking_by_tracking_id($tracking_id);
         }
 
