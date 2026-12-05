@@ -309,7 +309,7 @@ class Bt_Sync_Shipment_Tracking_Shiprocket {
                 $order_ids[]=$request["order_id"];
             }
             if(isset($request["awb"]) && !empty($request["awb"])){
-                $awb_number = $request["awb"];
+                $awb_number = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($request["awb"]);
                 if(!empty($awb_order_ids = Bt_Sync_Shipment_Tracking_Shipment_Model::get_orders_by_awb_number($awb_number))){
                     foreach ($awb_order_ids as $awb_order_id) {
                         if(!in_array($awb_order_id,$order_ids)){
@@ -431,7 +431,7 @@ class Bt_Sync_Shipment_Tracking_Shiprocket {
             if($data["tracking_data"]["track_status"] !=0){
                 $obj->shipping_provider = 'shiprocket';
                 $obj->order_id = $order_id;
-                $obj->awb = sanitize_text_field($data["tracking_data"]["shipment_track"][0]["awb_code"]);
+                $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($data["tracking_data"]["shipment_track"][0]["awb_code"]);
                 $obj->courier_name = $this->get_courier_by_id(sanitize_text_field($data["tracking_data"]["shipment_track"][0]["courier_company_id"]));
                 $obj->etd = sanitize_text_field($data["tracking_data"]["shipment_track"][0]["edd"]);
                 $obj->etd = !empty($obj->etd)?$obj->etd:sanitize_text_field($data["tracking_data"]["shipment_track"][0]["delivered_date"]);
@@ -452,7 +452,7 @@ class Bt_Sync_Shipment_Tracking_Shiprocket {
 
                 $obj->shipping_provider = 'shiprocket';
                 $obj->order_id = $order_id;
-                $obj->awb = sanitize_text_field(!empty($shipment)?$shipment["awb"]:"");
+                $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb(!empty($shipment)?$shipment["awb"]:"");
                 $obj->courier_name = sanitize_text_field(!empty($shipment)?$shipment["courier"]:"");
                 $obj->etd = sanitize_text_field(!empty($shipment)?$shipment["etd"]:"");
                 $obj->etd = !empty($obj->etd)?$obj->etd:sanitize_text_field(!empty($shipment)?$shipment["delivered_date"]:"");
@@ -463,7 +463,7 @@ class Bt_Sync_Shipment_Tracking_Shiprocket {
         else if(isset($data["awb"])){
             //from webhook receiver
             $obj->shipping_provider = 'shiprocket';
-            $obj->awb = sanitize_text_field($data["awb"]);
+            $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($data["awb"]);
             $obj->courier_name = sanitize_text_field($data["courier_name"]);
             $obj->etd = sanitize_text_field($data["etd"]);
             $obj->scans = $data["scans"];
@@ -561,13 +561,16 @@ class Bt_Sync_Shipment_Tracking_Shiprocket {
             return false;
         }
         $order = wc_get_order($order_id);
+        $pick_up_location = carbon_get_theme_option( 'bt_sst_shiprocket_pickup_location' );
+        $all_vendor_settings = get_option( 'bt_sst_dokan_vendor_settings', [] );
+
         foreach ($order->get_items() as $item_id => $item) {
             $product_id = $item->get_product_id();
             $vendor_id = get_post_field('post_author', $product_id);
-            if ( $vendor_id ) {
-                $vendor_pickup_location = get_user_meta( $vendor_id, 'vendor_pickup_location', true );
-                if ( !$vendor_pickup_location ) {
-                    $vendor_pickup_location = carbon_get_theme_option( 'bt_sst_shiprocket_pickup_location' );
+            if ($vendor_id && isset($all_vendor_settings[$vendor_id])) {
+                $vendor_data = $all_vendor_settings[$vendor_id];
+                if (!empty($vendor_data['pickup_location'])) {
+                    $pick_up_location = $vendor_data['pickup_location'];
                 }
             }
             break;
@@ -597,7 +600,7 @@ class Bt_Sync_Shipment_Tracking_Shiprocket {
         }
        
         $so = array(
-            "order_id"=> $order->get_id(),
+            "order_id"=> apply_filters( 'bt_sst_push_order_number', $order->get_id(), $order ),
             "order_date"=> $order->get_date_created()->date("Y-m-d H:i:s"),
             "pickup_location"=> $vendor_pickup_location,
             "comment"=> $order->get_customer_note(),

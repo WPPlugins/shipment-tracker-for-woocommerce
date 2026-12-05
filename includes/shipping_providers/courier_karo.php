@@ -129,6 +129,8 @@ class Bt_Sync_Shipment_Tracking_CourierKaro {
         $order = wc_get_order($order_id);
         if (!$order) return false;
 
+        $order_id = apply_filters( 'bt_sst_push_order_number', $order_id, $order );
+
         $shipping_postcode = $order->get_shipping_postcode();
         $shipping_first_name = $order->get_shipping_first_name();
         $shipping_last_name = $order->get_shipping_last_name();
@@ -268,7 +270,7 @@ class Bt_Sync_Shipment_Tracking_CourierKaro {
         
         // Get order IDs by AWB
         if (isset($request['awb_no']) && !empty($request['awb_no'])) {
-            $awb_number = $request['awb_no'];
+            $awb_number = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($request['awb_no']);
             $awb_order_ids = Bt_Sync_Shipment_Tracking_Shipment_Model::get_orders_by_awb_number($awb_number);
             if (!empty($awb_order_ids)) {
                 foreach ($awb_order_ids as $awb_order_id) {
@@ -322,10 +324,10 @@ class Bt_Sync_Shipment_Tracking_CourierKaro {
 
         if (is_array($data) && !empty($data)) {
             if (isset($data['awb_no']) && !empty($data['awb_no'])) {
-                $obj->awb = sanitize_text_field($data['awb_no']);
+                $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($data['awb_no']);
             }
             if (isset($data['awb_no']) && !empty($data['awb_no'])) {
-                $obj->awb = sanitize_text_field($data['awb_no']);
+                $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($data['awb_no']);
             }
 
             $status = '';
@@ -364,7 +366,7 @@ class Bt_Sync_Shipment_Tracking_CourierKaro {
         $obj->courier_name = 'Courier Karo';
 
         if (isset($data['awb_no']) && !empty($data['awb_no'])) {
-            $obj->awb = sanitize_text_field($data['awb_no']);
+            $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($data['awb_no']);
         }else{
             $obj->awb = sanitize_text_field($order_id);
         }

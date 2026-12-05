@@ -175,13 +175,19 @@
 						jQuery(this).find('button').trigger('click');
 					}
 				});
+			} else if (company_name === 'shipway') {
+				jQuery(".cf-container__tabs-list li").each(function () {
+					if (jQuery(this).text().trim() === "Shipway") {
+						jQuery(this).find('button').trigger('click');
+					}
+				});
 			}
 			localStorage.removeItem('triggerCompanyTab');
 		}, 3000);
 
 		jQuery(document).on('change', 'input[name="carbon_fields_compact_input[_bt_sst_message_text_template]"]', function () {
 			var selectedValue = $(this).val();
-			let timeline_img_url = bt_sync_shipment_track_data.plugin_public_url + 'images/shipping timeline.png';
+			let timeline_img_url = bt_sync_shipment_track_data.plugin_public_url + 'images/shipping-timeline.png';
 			const replacements = {
 				'#min_date#': 'Oct 08, 2024',
 				'#max_date#': 'Oct 08, 2024',
@@ -255,6 +261,11 @@
 			$(this).addClass('is-loading');
 			api_test_connection_ithink();
 		});
+		$(document).on('click', '#api_test_connection_btn_shipway', function (e) {
+			e.preventDefault();
+			$(this).addClass('is-loading');
+			api_test_connection_shipway();
+		});
 
 		$(document).on('click', '#btn-bt-sync-now-shyplite', function (e) {
 			e.preventDefault();
@@ -316,6 +327,7 @@
 		  nimbuspost: 'Nimbuspost (OLD)',
 		  checkout: 'Checkout Page',
 		  ekart: 'Ekart',
+		  shipway: 'Shipway',
 		};
 		
 		const buttonText = typeToButtonMap[type];
@@ -363,6 +375,10 @@
 			$('#api_test_connection_modal_ship24').removeClass('is-active');
 			$('#api_test_connection_modal_ship24').css('display', 'none');
 
+		});
+		$(document).on('click', '#api_tc_m_close_btn_shipway', function (e) {
+			$('#api_test_connection_modal_shipway').removeClass('is-active');
+			$('#api_test_connection_modal_shipway').css('display', 'none');
 		});
 		$(document).on('click', '#api_tc_m_close_btn_proship', function (e) {
 			$('#api_test_connection_modal_proship').removeClass('is-active');
@@ -452,10 +468,10 @@
 					dynamic_shipping_methods: $('input[name="stw_wizard_dsm_checker"]:checked').val(),
 					shipping_manual_or_s24: $('input[name="custom_shipping_mode"]:checked').val(),
 				};
-				$nextBtn.prop('disabled', true).text('Loading...');
-
+				var wizardNonce = $('#form-wizard input[name="stw_wizard_nonce"]').val() || (typeof bt_sync_shipment_track_data !== 'undefined' && bt_sync_shipment_track_data.stw_wizard_nonce ? bt_sync_shipment_track_data.stw_wizard_nonce : '');
 				$.post(bt_sync_shipment_track_data.ajax_url, {
 					action: "handle_stw_wizard_form_data_save",
+					security: wizardNonce,
 					data: formData,
 				})
 					.done(function (data) {
@@ -560,23 +576,23 @@
 		});
 
 		// Show the popup when the button is clicked
-		$('.bt_sst_button').on('click', function () {
-			$('.bt_sst_popup').show();
-			$('.bt_sst_overlay').show();
-			if ($("#bt_sst_select_vendor #bt_sst_select").length < 1) {
-				$.post(
-					bt_sync_shipment_track_data.ajax_url,
-					{ action: 'bt_sst_get_users_list' },
-					function (res) {
-						console.log(res);
-						if (res) {
-							$("#bt_sst_select_vendor").html(res.html);
-							$(".bt_sst_vendor_pickup_location_container").html(res.html_pick_lo);
-						}
-					}
-				);
-			}
-		});
+		// $('.bt_sst_button').on('click', function () {
+		// 	$('.bt_sst_popup').show();
+		// 	$('.bt_sst_overlay').show();
+		// 	if ($("#bt_sst_select_vendor #bt_sst_select").length < 1) {
+		// 		$.post(
+		// 			bt_sync_shipment_track_data.ajax_url,
+		// 			{ action: 'bt_sst_get_users_list' },
+		// 			function (res) {
+		// 				console.log(res);
+		// 				if (res) {
+		// 					$("#bt_sst_select_vendor").html(res.html);
+		// 					$(".bt_sst_vendor_pickup_location_container").html(res.html_pick_lo);
+		// 				}
+		// 			}
+		// 		);
+		// 	}
+		// });
 
 		$('#bt_sst_set_vendor_submit').on('click', function () {
 			var vendor_user_id = $("#bt_sst_select").val();
@@ -686,6 +702,7 @@
 						type: 'POST',
 						data: {
 							action: 'bt_sst_save_new_order_status',
+							security: (typeof bt_sync_shipment_track_data !== 'undefined' && bt_sync_shipment_track_data.settings_nonce ? bt_sync_shipment_track_data.settings_nonce : jQuery('#bt_sst_status_mapping_nonce').val()),
 							data: new_order_status_data,
 						},
 						success: function (response) {
@@ -724,6 +741,7 @@
 				type: 'POST',
 				data: {
 					action: 'bt_sst_remove_status_mapping',
+					security: (typeof bt_sync_shipment_track_data !== 'undefined' && bt_sync_shipment_track_data.settings_nonce ? bt_sync_shipment_track_data.settings_nonce : jQuery('#bt_sst_status_mapping_nonce').val()),
 					shipping_key: shipping_key,
 				},
 				success: function (response) {
@@ -755,6 +773,7 @@
 					type: 'POST',
 					data: {
 						action: 'bt_sst_update_status_mapping',
+						security: (typeof bt_sync_shipment_track_data !== 'undefined' && bt_sync_shipment_track_data.settings_nonce ? bt_sync_shipment_track_data.settings_nonce : jQuery('#bt_sst_status_mapping_nonce').val()),
 						shipping_data: shippingData,
 					},
 					success: function (response) {
@@ -843,6 +862,7 @@
 			region_coverage: jQuery('#bt_sst_manual_courier_region_coverage').val(),
 			company_url: jQuery('#bt_sst_manual_courier_company_url').val(),
 			tracking_url: jQuery('#bt_sst_manual_courier_tracking_url').val(),
+			security: (typeof bt_sync_shipment_track_data !== 'undefined' ? (bt_sync_shipment_track_data.save_order_awb_nonce || bt_sync_shipment_track_data.settings_nonce) : ''),
 			action: 'bt_sst_save_manul_coriure_name',
 		};
 
@@ -957,8 +977,7 @@
 	}
 
 	function api_test_connection_delh() {
-		// console.log(bt_sync_shipment_track_data.test_conn_nonce);		
-		var nonce = bt_sync_shipment_track_data.test_conn_nonce;
+		var nonce = bt_sync_shipment_track_data.test_conn_delhivery_nonce || bt_sync_shipment_track_data.test_conn_nonce;
 		$.get(
 			bt_sync_shipment_track_data.ajax_url,
 			{ action: 'api_call_for_delhivery_test_connection', value: nonce },
@@ -1013,8 +1032,7 @@
 		)
 	}
 	function api_test_connection_ship24() {
-		// console.log(bt_sync_shipment_track_data.test_conn_nonce);		
-		var nonce = bt_sync_shipment_track_data.test_conn_nonce;
+		var nonce = bt_sync_shipment_track_data.test_conn_ship24_nonce || bt_sync_shipment_track_data.test_conn_nonce;
 		$.get(
 			bt_sync_shipment_track_data.ajax_url,
 			{ action: 'api_call_for_ship24_test_connection', value: nonce },
@@ -1028,7 +1046,7 @@
 		)
 	}
 	function api_test_connection_ithink() {
-		var nonce = bt_sync_shipment_track_data.test_conn_nonce;
+		var nonce = bt_sync_shipment_track_data.test_conn_ithink_nonce || bt_sync_shipment_track_data.test_conn_nonce;
 		$.get(
 			bt_sync_shipment_track_data.ajax_url,
 			{ action: 'api_call_for_ithink_test_connection', value: nonce },
@@ -1038,6 +1056,19 @@
 				$('#api_test_connection_modal_ithink').css('display', 'flex');
 				$('#api_test_connection_btn_ithink').removeClass('is-loading');
 
+			}
+		)
+	}
+	function api_test_connection_shipway() {
+		var nonce = bt_sync_shipment_track_data.test_conn_shipway_nonce;
+		$.get(
+			bt_sync_shipment_track_data.ajax_url,
+			{ action: 'api_call_for_shipway_test_connection', value: nonce },
+			function (res) {
+				$('#api_tc-m-content_shipway').html(res.message);
+				$('#api_test_connection_modal_shipway').addClass('is-active');
+				$('#api_test_connection_modal_shipway').css('display', 'flex');
+				$('#api_test_connection_btn_shipway').removeClass('is-loading');
 			}
 		)
 	}
@@ -1169,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	});
 
 	function api_nimbuspost_test_connection() {
-		var nonce = bt_sync_shipment_track_data.test_conn_nonce;
+		var nonce = bt_sync_shipment_track_data.test_conn_nimbuspost_nonce || bt_sync_shipment_track_data.test_conn_nonce;
 		// alert(bt_sync_shipment_track_data.ajax_url);
 		// console.log(bt_sync_shipment_track_data.ajax_url);		
 
@@ -1197,8 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	});
 
 	function credit_balance_details() {
-
-		var nonce = bt_sync_shipment_track_data.test_conn_nonce;
+		var nonce = bt_sync_shipment_track_data.credit_balance_details_nonce || bt_sync_shipment_track_data.test_conn_nonce;
 		$.get(
 			bt_sync_shipment_track_data.ajax_url,
 			{ action: 'credit_balance_details', value: nonce },

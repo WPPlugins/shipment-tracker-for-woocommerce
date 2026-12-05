@@ -163,7 +163,7 @@ class Bt_Sync_Shipment_Tracking_Ithink {
             "data" => [
                 "shipments" => [
                     [
-                        "order"             => (string)$order->get_order_number(),
+                        "order"             => (string) apply_filters( 'bt_sst_push_order_number', $order->get_order_number(), $order ),
                         "sub_order"         => "",
                         "order_date"        => $order->get_date_created()->format("Y-m-d H:i:s"),
                         "total_amount"      => (float)$order->get_total(),
@@ -332,7 +332,7 @@ class Bt_Sync_Shipment_Tracking_Ithink {
         $obj->courier_name = $data['logistic'];
         
         if (sizeof($data) > 0) {
-            $obj->awb = $data['awb_no'];
+            $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($data['awb_no'] ?? '');
             $obj->current_status = Bt_Sync_Shipment_Tracking_Shipment_Model::convert_string_to_slug($data['current_status']);
             $obj->etd = $data['expected_delivery_date'];
             $obj->scans = $data['scan_details'];
@@ -355,7 +355,7 @@ class Bt_Sync_Shipment_Tracking_Ithink {
             $weight,
             $product_mrp,
             $order_type,
-            $payment_method,
+            $payment_method
         ) {
         $this->init_params();
         if (empty($this->access_token) || empty($this->secret_key)) {

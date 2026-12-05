@@ -1,4 +1,9 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
 wp_enqueue_style('bt-sync-shipment-tracking-result-page-template-second-css');
 
 $pickup_pincode = ''; 
@@ -80,13 +85,56 @@ if($tracking && isset($tracking['tracking_data'])){
             $currentPin = "";
             $currentCountry = "";
             
+            if (empty($tracking['tracking_data']['awb']) && isset($the_order) && $the_order instanceof WC_Order) {
+                if (empty($tracking)) {
+                    $tracking = bt_get_shipping_tracking($the_order->get_id());
+                }
+                $raw_meta = $the_order->get_meta('_bt_shipment_tracking');
+                $meta_awb = $the_order->get_meta('_bt_shipping_awb');
+                if (empty($meta_awb) && !empty($raw_meta)) {
+                    $meta_awb = is_object($raw_meta) ? ($raw_meta->awb ?? '') : (is_array($raw_meta) ? ($raw_meta['awb'] ?? '') : '');
+                }
+                if (!empty($meta_awb)) {
+                    $tracking['tracking_data']['awb'] = $meta_awb;
+                }
+            }
+            if (empty($tracking['tracking_data']['courier_name']) && isset($the_order) && $the_order instanceof WC_Order) {
+                $raw_meta = $the_order->get_meta('_bt_shipment_tracking');
+                $courier = is_object($raw_meta) ? ($raw_meta->courier_name ?? '') : (is_array($raw_meta) ? ($raw_meta['courier_name'] ?? '') : '');
+                if (!empty($courier)) {
+                    $tracking['tracking_data']['courier_name'] = $courier;
+                }
+            }
+            if (empty($tracking['tracking_data']['current_status']) && isset($the_order) && $the_order instanceof WC_Order) {
+                $raw_meta = $the_order->get_meta('_bt_shipment_tracking');
+                $status = is_object($raw_meta) ? ($raw_meta->current_status ?? '') : (is_array($raw_meta) ? ($raw_meta['current_status'] ?? '') : '');
+                if (!empty($status)) {
+                    $tracking['tracking_data']['current_status'] = $status;
+                }
+            }
+            if (empty($tracking['tracking_data']['etd']) && isset($the_order) && $the_order instanceof WC_Order) {
+                $raw_meta = $the_order->get_meta('_bt_shipment_tracking');
+                $etd = is_object($raw_meta) ? ($raw_meta->etd ?? '') : (is_array($raw_meta) ? ($raw_meta['etd'] ?? '') : '');
+                if (!empty($etd)) {
+                    $tracking['tracking_data']['etd'] = $etd;
+                }
+            }
+            if (empty($shipping_provider) && isset($the_order) && $the_order instanceof WC_Order) {
+                $provider = $the_order->get_meta('_bt_shipping_provider');
+                if (!empty($provider)) {
+                    $shipping_provider = strtolower($provider);
+                    $tracking['tracking_data']['shipping_provider'] = $provider;
+                }
+            }
+
             $delivery_status = "";
-            if(!empty($tracking['tracking_data']['awb']) && $order_status!='cancelled' && $order_status!='on-hold' && $order_status!='pending' && $order_status!='refunded' && $order_status!='failed' && $order_status!='checkout-draft'){
+            if(!empty($tracking['tracking_data']['awb']) && $order_status!='cancelled' && $order_status!='refunded' && $order_status!='failed' && $order_status!='checkout-draft'){
                 $awb_number = $tracking['tracking_data']['awb'];
-                $delivery_date = $the_order->get_meta('_bt_shipment_tracking')->delivery_date; 
-                $estimated_delivery_date = $tracking['tracking_data']['etd'];
-                $shipment_status = $tracking['tracking_data']['current_status'];
-                $courier_name = $tracking['tracking_data']['courier_name'];
+                $raw_delivery = $the_order->get_meta('_bt_shipment_tracking');
+                $delivery_date = is_object($raw_delivery) ? ($raw_delivery->delivery_date ?? '') : (is_array($raw_delivery) ? ($raw_delivery['delivery_date'] ?? '') : '');
+                $estimated_delivery_date = isset($tracking['tracking_data']['etd']) ? $tracking['tracking_data']['etd'] : '';
+                $shipment_status = isset($tracking['tracking_data']['current_status']) ? $tracking['tracking_data']['current_status'] : '';
+                $courier_name = isset($tracking['tracking_data']['courier_name']) ? $tracking['tracking_data']['courier_name'] : '';
                 if ($delivery_date && $shipment_status === 'delivered') {
                     $delivery_date = DateTime::createFromFormat('Y-m-d H:i:s', $delivery_date) ?: DateTime::createFromFormat('Y-m-d', $delivery_date);
                     $estimated_date = DateTime::createFromFormat('Y-m-d H:i:s', $estimated_delivery_date) ?: DateTime::createFromFormat('Y-m-d', $estimated_delivery_date);
@@ -349,7 +397,7 @@ if($tracking && isset($tracking['tracking_data'])){
                                                 if($current_step==1){
                                                     echo "Order Placed";
                                                 }else if($current_step==2){
-                                                    echo  ucfirst($shipped_string);
+                                                    echo  ucfirst(esc_html($shipped_string));
                                                 }else if($current_step==3){
                                                     echo "Out For Delivery";
                                                 }else if($current_step==4){
@@ -508,6 +556,38 @@ if($tracking && isset($tracking['tracking_data'])){
                                                                 
                                                                 <td><?php echo htmlspecialchars($scan['message']); ?></td>
                                                                 <td><?php echo htmlspecialchars($scan['location']); ?></td>
+                                                            </tr>
+                                                            <?php endforeach; ?>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                            <?php }else if($shipping_provider=="shipway" && isset($tracking['tracking_data']['scans']) && sizeof($tracking['tracking_data']['scans'])>0){ ?>
+                                                <div class="bt_sst_tracking_product_trackong">
+                                                <input type="checkbox" id="toggle" class="bt_sst_toggle-checkbox">
+                                                <label for="toggle" class="bt_sst_toggle-label">Show More</label>
+                        
+                                                <div class="bt_sst_toggle-content">
+                                                    <table>
+                                                        <tr>
+                                                            <th>Date:</th>
+                                                            <th>Status:</th>
+                                                            <th>Location:</th>
+                                                        </tr>
+                                                            <?php foreach ($tracking['tracking_data']['scans'] as $scan) : 
+                                                            $scan_date = '';
+                                                            if (!empty($scan['date'])) {
+                                                                try {
+                                                                    $dateandtime_obj = new DateTime($scan['date']);
+                                                                    $scan_date = $dateandtime_obj->format('F j Y');
+                                                                } catch (Exception $e) {
+                                                                    $scan_date = htmlspecialchars($scan['date']);
+                                                                }
+                                                            }
+                                                            ?>
+                                                            <tr>
+                                                                <td><?php echo $scan_date; ?></td>
+                                                                <td><?php echo htmlspecialchars($scan['activity'] ?? $scan['status'] ?? $scan['message'] ?? ''); ?></td>
+                                                                <td><?php echo htmlspecialchars($scan['location'] ?? ''); ?></td>
                                                             </tr>
                                                             <?php endforeach; ?>
                                                         </table>

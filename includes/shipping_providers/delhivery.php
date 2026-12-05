@@ -104,7 +104,7 @@ class Bt_Sync_Shipment_Tracking_Delhivery {
         
         if (sizeof($data) > 0) {
             $shipment = $data[0]['Shipment'];
-            $obj->awb = $shipment['AWB'];
+            $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($shipment['AWB'] ?? '');
             $obj->current_status = Bt_Sync_Shipment_Tracking_Shipment_Model::convert_string_to_slug($shipment['Status']['Status']);
             $obj->etd = $shipment['ExpectedDeliveryDate'];
             $obj->scans = $shipment['Scans'];
@@ -134,7 +134,7 @@ class Bt_Sync_Shipment_Tracking_Delhivery {
             $shipment = $data;
 
             $obj->awb = ! empty( $shipment['AWB'] )
-                ? $shipment['AWB']
+                ? Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb( $shipment['AWB'] )
                 : '';
 
             $obj->current_status = ! empty( $shipment['Status']['Status'] )
@@ -251,8 +251,24 @@ class Bt_Sync_Shipment_Tracking_Delhivery {
         if(!$delhivery_shipping_mode){
             $delhivery_shipping_mode = 'Surface';
         }
+
+        $pick_up_location = carbon_get_theme_option('bt_sst_delhivery_warehouse_name');
+        $all_vendor_settings = get_option( 'bt_sst_dokan_vendor_settings', [] );
+
+        foreach ($order->get_items() as $item_id => $item) {
+            $product_id = $item->get_product_id();
+            $vendor_id = get_post_field('post_author', $product_id);
+            if ($vendor_id && isset($all_vendor_settings[$vendor_id])) {
+                $vendor_data = $all_vendor_settings[$vendor_id];
+                if (!empty($vendor_data['pickup_location'])) {
+                    $pick_up_location = $vendor_data['pickup_location'];
+                }
+            }
+            break;
+        }
+
         $phoneNumber = $this->extractPhoneNumber($order->get_billing_phone());
-        $pickup_location = carbon_get_theme_option( 'bt_sst_delhivery_warehouse_name' );
+        $pickup_location = $pick_up_location;
         $destination_postcode = $order->get_shipping_postcode();
         $get_shipping_first_name = $order->get_shipping_first_name();
         $get_shipping_last_name = $order->get_shipping_last_name();
@@ -282,7 +298,7 @@ class Bt_Sync_Shipment_Tracking_Delhivery {
                     "state" => $get_shipping_state,
                     "country" => $get_shipping_country,
                     "phone" => $phoneNumber,
-                    "order" => $order->get_id(),
+                    "order" => apply_filters( 'bt_sst_push_order_number', $order->get_id(), $order ),
                     "payment_mode" => $order->get_payment_method()=="cod"?"COD":"PREPAID",
                     "return_pin" => "",
                     "return_city" => "",
@@ -346,7 +362,7 @@ class Bt_Sync_Shipment_Tracking_Delhivery {
             }
         }
         if($total_products>1){
-            $product_description =  $product_description . " & " . $total_products-1 . " other item(s).";
+            $product_description =  $product_description . " & " . ($total_products - 1) . " other item(s).";
         }
         $postData['shipments'][0]['quantity'] =   $total_qty;
         $postData['shipments'][0]['products_desc'] =   $product_description;
@@ -592,12 +608,12 @@ class Bt_Sync_Shipment_Tracking_Delhivery {
 
         $order_ids = [];
 
-        if ( ! empty( $shipment['orderId'] ) ) {
-            $order_ids[] = intval( $shipment['orderId'] );
+        if ( ! empty( $shipment['ReferenceNo'] ) ) {
+            $order_ids[] = intval( $shipment['ReferenceNo'] );
         }
 
         if ( ! empty( $shipment['AWB'] ) ) {
-            $awb_number = $shipment['AWB'];
+            $awb_number = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb( $shipment['AWB'] );
 
             $awb_order_ids = Bt_Sync_Shipment_Tracking_Shipment_Model::get_orders_by_awb_number( $awb_number );
 

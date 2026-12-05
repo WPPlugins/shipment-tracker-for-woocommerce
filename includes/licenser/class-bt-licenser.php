@@ -1,5 +1,10 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+
 /**
  * The manual-specific functionality of the plugin.
  *
@@ -88,6 +93,7 @@ class Bt_Licenser {
 	function is_license_active() {
 		$premium = $this->get_license();
 		$premium = isset($premium['is_active'])?$premium['is_active']:false;
+		// $premium = true;
 		return $premium;
 	}
 

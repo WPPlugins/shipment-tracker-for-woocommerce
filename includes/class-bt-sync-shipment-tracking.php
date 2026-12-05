@@ -81,6 +81,7 @@ class Bt_Sync_Shipment_Tracking {
 	private $proship;
 	private $courierkaro;
 	private $ithink;
+	private $shipway;
 
 	/**
 	 * Define the core functionality of the plugin.
@@ -295,6 +296,7 @@ class Bt_Sync_Shipment_Tracking {
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/shipmozo.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/delhivery.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/fship.php';
+        require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/shipway.php';
         require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/shyplite.php';
         require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/nimbuspost.php';
 		require_once plugin_dir_path( dirname( __FILE__ ) ) . 'includes/shipping_providers/nimbuspost_new.php';
@@ -326,6 +328,7 @@ class Bt_Sync_Shipment_Tracking {
         $this->ship24 = new Bt_Sync_Shipment_Tracking_Ship24();
 		$this->licenser = new Bt_Licenser();
 		$this->fship = new Bt_Sync_Shipment_Tracking_Fship();
+		$this->shipway = new Bt_Sync_Shipment_Tracking_Shipway();
 		$this->ekart = new Bt_Sync_Shipment_Tracking_Ekart();
 		$this->courierkaro = new Bt_Sync_Shipment_Tracking_CourierKaro();
 		$this->proship = new Bt_Sync_Shipment_Tracking_Proship();
@@ -341,7 +344,7 @@ class Bt_Sync_Shipment_Tracking {
 	 */
 	private function define_cron_events() {
 
-		$this->crons = new Bt_Sync_Shipment_Tracking_Crons($this->shiprocket,$this->shyplite,$this->nimbuspost_new,$this->shipmozo, $this->licenser, $this->delhivery, $this->fship, $this->courierkaro, $this->proship, $this->ithink);
+		$this->crons = new Bt_Sync_Shipment_Tracking_Crons($this->shiprocket,$this->shyplite,$this->nimbuspost_new,$this->shipmozo, $this->licenser, $this->delhivery, $this->fship, $this->courierkaro, $this->proship, $this->ithink, $this->shipway);
 
 		$this->loader->add_action( Bt_Sync_Shipment_Tracking_Crons::BT_MINUTELY_JOB, $this->crons, 'minutely_job');
 		$this->loader->add_action( Bt_Sync_Shipment_Tracking_Crons::BT_15MINS_JOB, $this->crons, 'bt_every_15_minutes_job');
@@ -360,7 +363,7 @@ class Bt_Sync_Shipment_Tracking {
 	 */
 	private function define_rest_apis() {
 
-		$rest = new Bt_Sync_Shipment_Tracking_Rest( $this->get_plugin_name(), $this->get_version(), $this->shiprocket, $this->shyplite, $this->nimbuspost, $this->manual, $this->xpressbees, $this->shipmozo, $this->nimbuspost_new, $this->ship24, $this->ekart, $this->courierkaro, $this->delhivery, $this->proship);
+		$rest = new Bt_Sync_Shipment_Tracking_Rest( $this->get_plugin_name(), $this->get_version(), $this->shiprocket, $this->shyplite, $this->nimbuspost, $this->manual, $this->xpressbees, $this->shipmozo, $this->nimbuspost_new, $this->ship24, $this->ekart, $this->courierkaro, $this->delhivery, $this->proship, $this->shipway);
 
 		//shiprocket webhook & apis
 		$this->loader->add_action( 'rest_api_init', $rest, 'rest_shiprocket_webhook');
@@ -370,6 +373,9 @@ class Bt_Sync_Shipment_Tracking {
 
 		//shipmozo webhook & apis
 		$this->loader->add_action( 'rest_api_init', $rest, 'rest_shipmozo_webhook');
+
+		//shipway webhook & apis
+		$this->loader->add_action( 'rest_api_init', $rest, 'rest_shipway_webhook');
 
 		//shyplite
 		$this->loader->add_action( 'rest_api_init', $rest, 'rest_shyplite');
@@ -381,11 +387,9 @@ class Bt_Sync_Shipment_Tracking {
 
 		//xpressbees webhook & apis
         $this->loader->add_action( 'rest_api_init', $rest, 'rest_xpressbees_webhook');
-        $this->loader->add_action( 'init', $rest, 'generate_random_webhook_secret_key');
 		//xpressbees webhook & apis
 
         $this->loader->add_action( 'rest_api_init', $rest, 'rest_ship24_webhook');
-        $this->loader->add_action( 'init', $rest, 'generate_random_webhook_secret_key');
 
         $this->loader->add_action( 'rest_api_init', $rest, 'rest_ekart_webhook');
         $this->loader->add_action( 'rest_api_init', $rest, 'rest_delhivery_webhook');
@@ -427,7 +431,7 @@ class Bt_Sync_Shipment_Tracking {
 	 */
 	private function define_admin_hooks() {
 
-		$plugin_admin = new Bt_Sync_Shipment_Tracking_Admin( $this->get_plugin_name(), $this->get_version(),$this->shiprocket,$this->shyplite, $this->nimbuspost, $this->manual, $this->licenser, $this->shipmozo, $this->nimbuspost_new, $this->delhivery, $this->ship24, $this->fship, $this->ekart, $this->courierkaro, $this->proship, $this->ithink);
+		$plugin_admin = new Bt_Sync_Shipment_Tracking_Admin( $this->get_plugin_name(), $this->get_version(),$this->shiprocket,$this->shyplite, $this->nimbuspost, $this->manual, $this->licenser, $this->shipmozo, $this->nimbuspost_new, $this->delhivery, $this->ship24, $this->fship, $this->ekart, $this->courierkaro, $this->proship, $this->ithink, $this->shipway);
 		$this->loader->add_action( 'dokan_order_detail_after_order_general_details',$plugin_admin, 'custom_dokan_order_details', 10, 1 );
 		$this->loader->add_action('carbon_fields_save_post',$plugin_admin, 'update_woocommerce_data_on_carbon_fields_save', 10, 3);
 		$this->loader->add_action( 'woocommerce_order_status_changed',$plugin_admin, 'woocommerce_order_status_changed_of_shipment_tracker', 10, 3 );
@@ -468,9 +472,10 @@ class Bt_Sync_Shipment_Tracking {
 		$this->loader->add_action( 'bt_push_order_to_courierkaro', $plugin_admin, 'push_order_to_courierkaro',10,3);
 		$this->loader->add_action( 'bt_push_order_to_proship', $plugin_admin, 'push_order_to_proship',10,3);
 		$this->loader->add_action( 'bt_push_order_to_ithink', $plugin_admin, 'push_order_to_ithink',10,3);
+		$this->loader->add_action( 'bt_push_order_to_shipway', $plugin_admin, 'push_order_to_shipway',10,3);
 		$this->loader->add_action( 'bt_push_order_to_nimbuspost', $plugin_admin, 'push_order_to_nimbuspost',10,3);
 
-		$ajax_functions = new Bt_Sync_Shipment_Tracking_Admin_Ajax_Functions($this->crons, $this->shiprocket, $this->shyplite, $this->nimbuspost, $this->manual, $this->licenser, $this->delhivery, $this->ship24, $this->fship, $this->ekart, $this->proship);
+		$ajax_functions = new Bt_Sync_Shipment_Tracking_Admin_Ajax_Functions($this->crons, $this->shiprocket, $this->shyplite, $this->nimbuspost, $this->manual, $this->licenser, $this->delhivery, $this->ship24, $this->fship, $this->ekart, $this->proship, $this->shipway);
 		$this->loader->add_action( 'wp_ajax_sync_now_shyplite', $ajax_functions, 'bt_sync_now_shyplite',10,2);
 
         $this->loader->add_action('wp_ajax_force_sync_tracking',$ajax_functions, 'force_sync_tracking');
@@ -481,18 +486,17 @@ class Bt_Sync_Shipment_Tracking {
         $this->loader->add_action('wp_ajax_save_package_dimensions',$ajax_functions, 'save_package_dimensions');
         $this->loader->add_action('wp_ajax_post_customer_feedback_to_sever',$ajax_functions, 'post_customer_feedback_to_sever');
 
-		$this->loader->add_action('wp_ajax_create_and_add_tracking_page',$ajax_functions, 'create_and_add_tracking_page');
+		$this->loader->add_action('wp_ajax_create_and_add_tracking_page', $plugin_admin, 'create_and_add_tracking_page');
 		/**Check user data for premium features of plugin on checkout tab */
-		$this->loader->add_action('wp_ajax_get_coriers_name_for_ship24', $plugin_admin,'get_coriers_name_for_ship24');  // For logged-in users
-		$this->loader->add_action('wp_ajax_nopriv_get_coriers_name_for_ship24', $plugin_admin, 'get_coriers_name_for_ship24'); 
-		// $this->loader->add_action('wp_ajax_stw_wizard_form_data_save', $plugin_admin, 'handle_stw_wizard_form_data_save');
-		$this->loader->add_action('wp_ajax_handle_stw_wizard_form_data_save',$plugin_admin,  'handle_stw_wizard_form_data_save'); // For non-logged in users
+		$this->loader->add_action('wp_ajax_get_coriers_name_for_ship24', $plugin_admin, 'get_coriers_name_for_ship24');  // For logged-in admin users
+		$this->loader->add_action('wp_ajax_handle_stw_wizard_form_data_save', $plugin_admin, 'handle_stw_wizard_form_data_save');
 		
 		$this->loader->add_action( 'wp_ajax_download_label_pdf', $plugin_admin, 'download_label_pdf' );
 		$this->loader->add_action( 'wp_ajax_check_user_data_for_premium_features', $plugin_admin, 'check_user_data_for_premium_features' );
 		$this->loader->add_action( 'wp_ajax_api_call_for_test_connection', $plugin_admin, 'api_call_for_test_connection' );
 		$this->loader->add_action( 'wp_ajax_api_call_for_delhivery_test_connection', $plugin_admin, 'api_call_for_delhivery_test_connection' );
 		$this->loader->add_action( 'wp_ajax_api_call_for_fship_test_connection', $plugin_admin, 'api_call_for_fship_test_connection' );
+		$this->loader->add_action( 'wp_ajax_api_call_for_shipway_test_connection', $plugin_admin, 'api_call_for_shipway_test_connection' );
 		$this->loader->add_action( 'wp_ajax_api_call_for_proship_test_connection', $plugin_admin, 'api_call_for_proship_test_connection' );
 		$this->loader->add_action( 'wp_ajax_api_call_for_ekart_test_connection', $plugin_admin, 'api_call_for_ekart_test_connection' );
 		$this->loader->add_action( 'wp_ajax_api_call_for_ship24_test_connection', $plugin_admin, 'api_call_for_ship24_test_connection' );
@@ -519,6 +523,7 @@ class Bt_Sync_Shipment_Tracking {
 		$this->loader->add_action('wp_ajax_bt_sst_update_tracking_settings',$plugin_admin, 'bt_sst_update_tracking_settings');
 		$this->loader->add_action('wp_ajax_bt_sst_get_tracking_settings_data',$plugin_admin, 'bt_sst_get_tracking_settings_data');
 		$this->loader->add_action('wp_ajax_bt_sst_get_ekart_adress_list',$plugin_admin, 'bt_sst_get_ekart_adress_list');
+		$this->loader->add_action('wp_ajax_bt_sst_get_dokan_pickup_locations', $plugin_admin, 'bt_sst_get_dokan_pickup_locations');
 
 		$this->loader->add_filter('bulk_actions-edit-shop_order', $plugin_admin,'status_orders_bulk_actions');
 		$this->loader->add_filter('bulk_actions-woocommerce_page_wc-orders', $plugin_admin,'status_orders_bulk_actions');
@@ -1263,7 +1268,7 @@ class Bt_Sync_Shipment_Tracking {
 						->set_html(
 							sprintf( '
 								<p><b>Shiprocket Webhook URL: [<a target="_blank" href="https://app.shiprocket.in/shipment-webhook">Configure Webhook Here</a>] </b></p>
-								<p>'.get_site_url(null,'/wp-json/'. $random_rest_route.'/'.$random_rest_route) . '<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-shiprocket/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('shiprocket'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$shiprocket_webhook_time.'</p>
 							'),
 						),
@@ -1313,36 +1318,6 @@ class Bt_Sync_Shipment_Tracking {
 						->set_attribute( 'readOnly', 'readOnly' )				
 						->set_help_text( '<div><a href="#"id="bt_sst_fetch_pichup_locations">Select Pickup Locations</a></div>Required. Pickup location to set while pushing order to shiprocket.
 						<br>Available at: <b>Shiprocket > Settings > Pickup Address > Manage Pickup Addresses</b>
-						<div style="margin: 10px 0;">
-							Using "Dokan Multi-Vendor Plugin"? Set Vendor wise pickup location :<br>
-							<button type="button" id="" class="button bt_sst_button">Set Vendor Pickup Locations</button>
-						</div>
-						<div id="" class="">
-							<div class="bt_sst_overlay"></div>
-							<div class="bt_sst_popup">
-							  			<span class="bt_sst_close">&times;</span>
-								        <div id="bt_sst_select_vendor" class="field">
-											<label class="label" for="bt_sst_vendor_select">Vendor Name</label>
-											<div class="control">
-											<div class="select">
-												<select id="bt_sst_vendor_select">
-												<option value="option1">Select Vendor</option>
-												</select>
-											</div>
-											</div>
-										</div>
-
-										<div class="field bt_sst_vendor_pickup_location_container">
-											<label class="label" for="bt_sst_vendor_pickup_location">Pickup Location</label>
-											<div class="control">
-												<select id="bt_sst_vendor_pickup_location">
-													<option value="" >Select Pick-Up Location</option>
-												</select>
-											</div>
-										</div>
-										<button id="bt_sst_set_vendor_submit" type="button">Save Vender</button>
-							</div>
-						</div>
 						<div class="modal" id="pickupLocationModal">
 							<div class="modal-background"></div>
 							<div class="modal-content">
@@ -1576,7 +1551,7 @@ class Bt_Sync_Shipment_Tracking {
                         ->set_html(
                             sprintf( '
                                     <b>Nimbuspost Webhook URL: [<a target="_blank" href="https://ship.nimbuspost.com/webhook">Configure Webhook Here</a>] </b> 
-									<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-nimbuspost/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+									<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-nimbuspost/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('nimbuspost'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 									<p>Last Webhook Called On: '.$nimbuspost_webhook_time.'</p>
                                 ')
                         ),
@@ -1613,7 +1588,7 @@ class Bt_Sync_Shipment_Tracking {
                         ->set_html(
                             sprintf( '
                                     <b>Nimbuspost Webhook URL: [<a target="_blank" href="https://ship.nimbuspost.com/webhook">Configure Webhook Here</a>] </b> 
-									<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-nimbuspost-new/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+									<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-nimbuspost-new/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('nimbuspost_new'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 									<p>Last Webhook Called On: '.$nimbuspost_new_webhook_time.'</p>
                                 ')
                         ),
@@ -1766,7 +1741,7 @@ class Bt_Sync_Shipment_Tracking {
 					->set_html(
 						sprintf( '
 								<b>Xpressbees Webhook URL: [<a target="_blank" href="https://shipment.xpressbees.com/webhook">Configure Webhook Here</a>] </b> 
-								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-xpressbees/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-xpressbees/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('xpressbees'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$xpressbees_webhook_time.'</p>
 							')
 					),
@@ -1789,7 +1764,7 @@ class Bt_Sync_Shipment_Tracking {
 					->set_html(
 						sprintf( '
 								<b>Shipmozo Webhook URL: [<a target="_blank" href="https://panel.shipmozo.com/settings/shipping-notification">Configure Webhook Here</a>] </b> 
-								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-shipmozo/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-shipmozo/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('shipmozo'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$shipmozo_webhook_time.'</p>
 							')
 					),
@@ -1867,7 +1842,7 @@ class Bt_Sync_Shipment_Tracking {
 						->set_html(
 							sprintf( '
 								<p><b>Delhivery Webhook URL: [<a target="_blank" href="https://one.delhivery.com/developer-portal/document/b2c/detail/webhook_functionality">Configure Webhook Here</a>] </b></p>
-								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-delhivery/v1.0.0/webhook_receiver') . '<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-delhivery/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('delhivery'))) . '<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$delhivery_webhook_time.'</p>
 							'),
 						),
@@ -1945,7 +1920,7 @@ class Bt_Sync_Shipment_Tracking {
 					->set_html(
 						sprintf( '
 								<b>Ekart Webhook URL: [<a target="_blank" href="https://app.elite.ekartlogistics.in/settings/api/webhooks">Configure Webhook Here</a>] </b> 
-								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-ekart/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-ekart/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('ekart'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$ekart_webhook_time.'</p>
 							')
 					),
@@ -1961,10 +1936,6 @@ class Bt_Sync_Shipment_Tracking {
 						->set_help_text( '
 						<div class="address_popup_container"></div>
 						<a href="#" id="bt_sst_add_ekart_address">Select Pick-up Location</a>
-						<div style="margin: 10px 0;">
-							Using "Dokan Multi-Vendor Plugin"? Set Vendor wise pickup location :<br>
-							<button type="button" id="bt_sst_fetch_ekart_pichup_locations" class="button bt_sst_button">Set Vendor Pickup Locations</button>
-						</div>
 						<div id="" class="">
 							<div class="bt_sst_overlay"></div>
 							<div class="bt_sst_popup">
@@ -2041,7 +2012,7 @@ class Bt_Sync_Shipment_Tracking {
 					->set_html(
 						sprintf( '
 								<b>Courier Karo Webhook URL: [<a target="_blank" href="https://courierkaro.com">Configure Webhook Here</a>] </b> 
-								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-courierkaro/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-courierkaro/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('courierkaro'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$courierkaro_webhook_time.'</p>
 							')
 					),
@@ -2101,7 +2072,7 @@ class Bt_Sync_Shipment_Tracking {
 					->set_html(
 						sprintf( '
 								<b>Proship Webhook URL: [<a target="_blank" href="https://www.proship.in/view-webhook">Configure Webhook Here</a>] </b> 
-								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-proship/v1.0.0/webhook_receiver').'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+								<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-proship/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('proship'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 								<p>Last Webhook Called On: '.$proship_webhook_time.'</p>
 							')
 					),
@@ -2181,6 +2152,63 @@ class Bt_Sync_Shipment_Tracking {
 							
 			) );
 		}
+		if(is_array($enabled_shipping_providers) && in_array('shipway',$enabled_shipping_providers)){
+			$shipway_webhook_time = get_option('shipway_webhook_called', 'never');
+			if($shipway_webhook_time!="never"){ 
+				$shipway_webhook_time = date('Y-m-d H:i:s', $shipway_webhook_time);
+			}
+			$container = $container->add_tab( __( 'Shipway (Premium Only)' ), array(
+					Field::make( 'html', 'bt_sst_shipway_webhook_html', __( 'Shipway Webhook URL' ) )
+						->set_html(
+							sprintf( '
+									<b>Shipway Webhook URL: (Login to Shipway &rarr; Navigate to Track &rarr; Click on Tracking Webhooks &rarr; Add the URL) </b> 
+									<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-shipway/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('shipway'))).'<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+									<p>Last Webhook Called On: '.$shipway_webhook_time.'</p>
+								')
+						),
+					Field::make( 'text', 'bt_sst_shipway_email', __( 'Shipway Account Email' ) )
+						->set_help_text( 'Enter your Shipway account registered email.' ),
+					Field::make( 'text', 'bt_sst_shipway_licencekey', __( 'License Key' ) )
+						->set_help_text( ' 
+							<a target="_blank" href="https://app.shipway.com/merchant.php?dispatch=profiles.update">[Click here to get License Key]</a>
+							' ),
+					Field::make( 'text', 'bt_sst_shipway_pickup_pincode', __( 'Pickup Pincode' ) )
+						->set_help_text( 'Enter pincode of your warehouse/pickup point.' ),
+					Field::make( 'html', 'bt_sst_test_connection_shipway', __( 'Help HTML' ) )
+						->set_html(
+						sprintf('
+							<button type="button" class="button" id="api_test_connection_btn_shipway">Test Connection</button><br>
+							<em class="cf-field__help">Please click "Save Changes" to save api credentials before testing the connection</em>
+							<div id="api_test_connection_modal_shipway" class="modal">
+								<div class="modal-background"></div>
+								<div class="modal-card">
+									<header class="modal-card-head">
+									<p id="api_tc-m-content_shipway" class="modal-content"></p>
+									<button type="button" id="api_tc_m_close_btn_shipway" class="delete" aria-label="close"></button>
+									</header>
+								</div>
+							</div>
+						')),
+					Field::make( 'select', 'bt_sst_shipway_cron_schedule', __( 'Sync Tracking every' ) )
+						->add_options( 
+							array(
+								'never'=>'never',
+								'15mins'=>'15 mins',
+								'1hour'=>'1 hour',
+								'4hours'=>'4 hours',
+								'24hours'=>'24 hours'
+								) 
+						)
+						->set_help_text( 'Tracking information will be periodically synced from Shipway at this interval.' ),
+					Field::make( 'checkbox', 'bt_sst_shipway_push_orders', __( 'Automatically Push Orders to Shipway') )
+						->set_classes( 'title is-6' )
+						->set_help_text( 'Plugin will automatically push "processing" orders to Shipway. Make sure that the weight and dimensions are correctly set for every product.' )
+						->set_option_value( '1' )
+						->set_default_value( '0' ),
+					Field::make( 'html', 'bt_sst_shipway_premium_overlay_1', __( 'Help HTML' ) )
+						->set_html($premium_overlay),
+			) );
+		}
 		$add_corier_popup_html = file_get_contents(plugin_dir_path( dirname( __FILE__ ) )  . 'admin/partials/bt-shipment-tracker-get-and-save-couriers.php');
 
 		if(is_array($enabled_shipping_providers) && in_array('manual',$enabled_shipping_providers)){
@@ -2190,7 +2218,7 @@ class Bt_Sync_Shipment_Tracking {
                         ->set_html(
                             sprintf( '
 									<div class="block">
-                                    <b>Rest API to update tracking data: <p>POST: '.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-manual/v1.0.0/webhook_receiver').'</p>
+                                    <b>Rest API to update tracking data: <p>POST: '.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-manual/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('manual'))).'</p>
 									Parameters:
 									<div class="content">
 									<ol>
@@ -2210,7 +2238,7 @@ class Bt_Sync_Shipment_Tracking {
                     Field::make( 'text', 'bt_sst_manual_webhook_secretkey', __( 'API Key' ) )
                         ->set_attribute( 'readOnly', true ),
 					Field::make('select', 'bt_sst_manual_courier_name', __('Default Courier Name'))
-						->add_options( BT_SST_MANUAL_DEFAULT_COURIER_NAME )
+						->add_options( 'bt_sst_get_manual_default_courier_names' )
 						->set_help_text(__('<div>Please select a courier name.</div>
 						<a id="bt_sst_add_coriures" href="#" ">Add More couriers</a>  
 						'.$add_corier_popup_html)),
@@ -2462,7 +2490,7 @@ class Bt_Sync_Shipment_Tracking {
 					->set_html(
 						sprintf( '
 							<p><b>Ship24 Webhook URL: [<a target="_blank" href="https://dashboard.ship24.com/integrations/webhook">Configure Webhook Here</a>] </b></p>
-							<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-ship24/v1.0.0/webhook_receiver') . '<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
+							<p>'.get_site_url(null, '/wp-json/bt-sync-shipment-tracking-ship24/v1.0.0/webhook_receiver?secret_token=' . esc_attr(Bt_Sync_Shipment_Tracking_Rest::get_provider_webhook_secret('ship24'))) . '<a href="#" class="bt_sst_copy_link" > Copy Link</a> </p>
 							<p>Last Webhook Called On: '.$ship24_webhook_time.'</p>
 						'),
 					),
@@ -2580,6 +2608,7 @@ class Bt_Sync_Shipment_Tracking {
 					'ekart' => 'Ekart',
 					'proship' => 'Proship',
 					'ithink' => 'iThink Logistic',
+					'shipway' => 'Shipway',
 					
 					
 					
@@ -2698,6 +2727,19 @@ class Bt_Sync_Shipment_Tracking {
 						'value' => 'ekart',
 					)
 				) ),
+				Field::make( 'text', 'bt_sst_shipway_fall_back_rate', __( 'Fall Back Rate (Per 500gm)' ) )
+				->set_attribute( 'type', 'number' )
+				->set_help_text( 'Fallback rate is used when no courier is available between any pickup/delivery combination. Leave it empty if you do not want to use any fallback rate.' )
+				->set_conditional_logic( array(
+					array(
+						'field' => 'bt_sst_select_courier_company',
+						'value' => true,
+					),
+					array(
+						'field' => 'bt_sst_courier_rate_provider',
+						'value' => 'shipway',
+					)
+				) ),
 			
 			Field::make( 'text', 'bt_sst_nimbuspost_new_fall_back_rate', __( 'Fall Back Rate (Per 500gm)' ) )
 				->set_attribute( 'type', 'number' )
@@ -2760,7 +2802,7 @@ class Bt_Sync_Shipment_Tracking {
 					array(
 						'field' => 'bt_sst_courier_rate_provider',
 						'compare' => 'IN',
-						'value' => array('shiprocket','shipmozo','delhivery','proship','ithink'),
+						'value' => array('shiprocket','shipmozo','delhivery','proship','ithink','shipway'),
 					)
 				) ),
 			Field::make( 'text', 'bt_sst_shipment_processing_days', __( 'Processing Days' ) )
@@ -2778,7 +2820,7 @@ class Bt_Sync_Shipment_Tracking {
 					array(
 						'field' => 'bt_sst_courier_rate_provider',
 						'compare' => 'IN',
-						'value' => array('shiprocket','shipmozo'),
+						'value' => array('shiprocket','shipmozo','shipway'),
 					)
 				) ),
 			Field::make( 'checkbox', 'bt_sst_show_secure_shipment_rates', __( 'Show secure shipment rates for order above 2500/-.') )
@@ -2947,7 +2989,7 @@ class Bt_Sync_Shipment_Tracking {
 	 */
 	private function define_public_hooks() {
 
-		$plugin_public = new Bt_Sync_Shipment_Tracking_Public( $this->get_plugin_name(), $this->get_version() ,$this->shiprocket, $this->shipmozo, $this->nimbuspost_new, $this->licenser, $this->delhivery, $this->fship, $this->ekart, $this->proship, $this->ithink);
+		$plugin_public = new Bt_Sync_Shipment_Tracking_Public( $this->get_plugin_name(), $this->get_version() ,$this->shiprocket, $this->shipmozo, $this->nimbuspost_new, $this->licenser, $this->delhivery, $this->fship, $this->ekart, $this->proship, $this->ithink, $this->shipway);
 
 		// $pincode_checker_location_hook = carbon_get_theme_option( 'bt_sst_pincode_checker_location' );
 		// $this->loader->add_action( 'dokan_order_detail_after_order_general_details',$plugin_public, 'custom_dokan_order_details', 10, 1 );

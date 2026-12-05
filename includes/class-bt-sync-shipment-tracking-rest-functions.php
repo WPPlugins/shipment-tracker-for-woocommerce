@@ -17,8 +17,9 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
     private $courierkaro;
     private $delhivery;
     private $proship;
+    private $shipway;
 
-    public function __construct($shiprocket,$shyplite, $nimbuspost, $manual, $xpressbees, $shipmozo, $nimbuspost_new, $ship24,$ekart, $courierkaro, $delhivery, $proship)  {
+    public function __construct($shiprocket,$shyplite, $nimbuspost, $manual, $xpressbees, $shipmozo, $nimbuspost_new, $ship24,$ekart, $courierkaro, $delhivery, $proship, $shipway = null)  {
 
         $this->shiprocket = $shiprocket;
         $this->shipmozo = $shipmozo;
@@ -32,6 +33,7 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
         $this->delhivery = $delhivery;
         $this->courierkaro = $courierkaro;
         $this->proship = $proship;
+        $this->shipway = $shipway;
     }
 
     public function shiprocket_webhook_receiver($request){
@@ -66,6 +68,22 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
 
             if ( ! empty( $existing_orders ) ) {
                 $order = $existing_orders[0];
+                
+                $item_name = $data['item name'];
+                $already_exists = false;
+                foreach ( $order->get_items() as $existing_item ) {
+                    if ( strtolower(trim($existing_item->get_name())) === strtolower(trim($item_name)) ) {
+                        $already_exists = true;
+                        break;
+                    }
+                }
+                if ( $already_exists ) {
+                    $order->add_order_note("APEX Webhook: Item '{$item_name}' already exists. Skipped adding.");
+                    return new WP_REST_Response([
+                        'success' => false,
+                        'message' => 'Item already exists in order'
+                    ], 200);
+                }
                 $logger->info('Existing Pending/Failed order #' . $order->get_id() . ' found for phone ' . $phone, $context);
             } else {
                 $order = wc_create_order([
@@ -207,6 +225,10 @@ class Bt_Sync_Shipment_Tracking_Rest_Functions{
 
     public function courierkaro_webhook_receiver($request){
         return $this->courierkaro->courierkaro_webhook_receiver($request);
+    }
+
+    public function shipway_webhook_receiver($request){
+        return $this->shipway->shipway_webhook_receiver($request);
     }
 
 

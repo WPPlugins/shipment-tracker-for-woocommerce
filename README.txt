@@ -1,21 +1,21 @@
 === Shipment Tracker for Woocommerce ===
 Contributors: amitmital
 Donate link: https://pmny.in/6JB4CzvwowVL
-Tags: shiprocket, nimbuspost, xpressbees, shipmozo, delhivery, order tracking, shipment tracking, tracking page 
+Tags: shipment tracking, order tracking, shiprocket, delhivery, tracking page
 Requires at least: 4.6
-Tested up to: 6.9
-Stable tag: trunk
-Requires PHP: 5.6
+Tested up to: 7.1
+Stable tag: 1.6.0
+Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Add awb# to orders, create tracking page, send tracking info via sms & email. Works best with Shiprocket, Shipmozo, Delhivery & Nimbuspost. 🇮🇳 Proudly Made in India 🇮🇳
+Add AWB tracking to orders, create custom tracking pages, and send shipment updates via SMS, email, and WhatsApp for WooCommerce stores.
 
 == Description ==
 
 Boost Sales, Improve Customer Satisfaction, and Reduce Support Requests with Shipment Tracker for WooCommerce. 
 
-Add awb# to orders, create tracking page, send tracking info via sms & email. Works best with Shiprocket, Shipmozo, Delhivery & Nimbuspost.
+Add AWB tracking to orders, create tracking pages, and send shipment updates via SMS, email, and WhatsApp. Works with Shipway, Shiprocket, Shipmozo, Delhivery, Nimbuspost, Xpressbees, and more.
 
 🇮🇳 Proudly Made in India 🇮🇳
 
@@ -32,7 +32,7 @@ By providing a seamless tracking experience, customers are more likely to comple
 
 ### Improve Customer Satisfaction
 
-Provide timely notifications via email, SMS, or WhatsApp (coming soon), keeping customers informed at every step. Happy customers are repeat customers.
+Provide timely notifications via email, SMS, or WhatsApp, keeping customers informed at every step. Happy customers are repeat customers.
 
 ### Reduce Support Requests
 
@@ -790,6 +790,30 @@ The tracking page adheres to strict privacy standards to ensure the security of 
 
 
 == Changelog ==
+= 1.6.0 - 2026.12.05 =
+1. Performance: Eliminated redundant webhook secret option writes on every `init` request and removed duplicate `init` hooks.
+2. Performance: Batched order tracking meta updates into a single `WC_Order::save()` call instead of three separate loads/saves.
+3. Performance: Lazy-loaded the manual courier JSON list so it is only parsed when rendering/validating the settings field.
+4. Compatibility: Tested with WordPress 7.1.5, WooCommerce 11.3.1 (HPOS enabled), and PHP 8.3.37; updated minimum PHP requirement to 7.4.
+= 1.5.8 - 2026.11.28 =
+1. Added tracking link, tracking number, courier provider, and AWB variables to SMS and WhatsApp notifications for in-transit shipment updates.
+2. Improved WooCommerce order status mapping with shipment statuses and added secure status-mapping request handling.
+3. Fixed Shipway webhook handling and improved webhook authentication, validation, and response behavior.
+4. Fixed plugin compatibility issues reported by the WordPress.org plugin review process.
+5. Strengthened REST webhook authentication and enforced capability checks across shipping provider routes.
+6. Added strict AWB and incoming tracking data sanitization, including alphanumeric filtering in shipment models and providers.
+7. Fixed DOM XSS risks on tracking pages by escaping dynamic data and using safe DOM text-node insertion.
+8. Escaped dynamic output across tracking shortcodes and public templates.
+= 1.5.7 - 2026.10.01 =
+1. Added improved Shipway integration fixes and custom-courier handling.
+2. Fixed issues when selecting a courier for custom shipping providers.
+3. Security Fix: Enforced manage_options capability and strict nonce verification on the shipment tracking wizard.
+4. Security Fix: Required publish_pages capability for automatic tracking page creation and restricted settings to allowlisted inputs.
+5. Security Hardening: Added capability validation and CSRF protection across AJAX endpoints, admin actions, and order pushes.
+6. Resolved additional WordPress Plugin Check and security review findings.
+= 1.5.6 - 2026.07.08 =
+1. Added Shipway shipping provider integration.
+2. Improved Shipway and Delhivery shipment synchronization and premium feature handling.
 = 1.4.24.10 - 2025.05.13 =
 1. WhatsApp Notifications
 = 1.4.23.1 - 2024.11.22 =

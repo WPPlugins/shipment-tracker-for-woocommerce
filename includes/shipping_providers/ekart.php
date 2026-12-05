@@ -140,21 +140,22 @@ class Bt_Sync_Shipment_Tracking_Ekart
 
         // Check for vendor-specific pickup location
         $pick_up_location = carbon_get_theme_option('bt_sst_ekart_pick_up_location');
+        $all_vendor_settings = get_option( 'bt_sst_dokan_vendor_settings', [] );
+
         foreach ($order->get_items() as $item_id => $item) {
             $product_id = $item->get_product_id();
             $vendor_id = get_post_field('post_author', $product_id);
-            if ( $vendor_id ) {
-                $vendor_pickup_location = get_user_meta( $vendor_id, 'vendor_pickup_location', true );
-                if ( !$vendor_pickup_location ) {
-                    $vendor_pickup_location = carbon_get_theme_option( 'bt_sst_ekart_pick_up_location' );
+            if ($vendor_id && isset($all_vendor_settings[$vendor_id])) {
+                $vendor_data = $all_vendor_settings[$vendor_id];
+                if (!empty($vendor_data['pickup_location'])) {
+                    $pick_up_location = $vendor_data['pickup_location'];
                 }
-                $pick_up_location = $vendor_pickup_location;
             }
             break;
         }
 
-        $order_number = (String)$order->get_id();
-        $invoice_number = (String)$order->get_id();
+        $order_number = (String) apply_filters( 'bt_sst_push_order_number', $order->get_id(), $order );
+        $invoice_number = (String) apply_filters( 'bt_sst_push_order_number', $order->get_id(), $order );
         $invoice_date = $order->get_date_created()->date('Y-m-d');
 
         $consignee_name = $order->get_shipping_first_name() . ' ' . $order->get_shipping_last_name();
@@ -366,7 +367,8 @@ class Bt_Sync_Shipment_Tracking_Ekart
         if (!empty($data)) {
             $track = $data['track'];
 
-            $obj->awb = $data['wbn'] ?? '';
+            $wbn = $data['wbn'] ?? ($data['body']['wbn'] ?? '');
+            $obj->awb = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($wbn);
             $obj->current_status = Bt_Sync_Shipment_Tracking_Shipment_Model::convert_string_to_slug($track['status'] ?? '');
             $obj->etd = "";
             $obj->scans = $track['details'] ?? [];
@@ -566,7 +568,7 @@ class Bt_Sync_Shipment_Tracking_Ekart
                 $order_ids[]=$request["body"]["id"];
             }
             if(isset($request["body"]["wbn"]) && !empty($request["body"]["wbn"])){
-                $awb_number = $request["body"]["wbn"];
+                $awb_number = Bt_Sync_Shipment_Tracking_Shipment_Model::sanitize_awb($request["body"]["wbn"]);
                 if(!empty($awb_order_ids = Bt_Sync_Shipment_Tracking_Shipment_Model::get_orders_by_awb_number($awb_number))){
                     foreach ($awb_order_ids as $awb_order_id) {
                         if(!in_array($awb_order_id,$order_ids)){
